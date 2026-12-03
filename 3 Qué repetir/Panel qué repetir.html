@@ -28,7 +28,9 @@ const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function descifrar(enc,clave){
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(clave),'PBKDF2',false,['deriveKey']);
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(enc.salt),iterations:enc.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
-  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(enc.iv)},k,b64(enc.ct)));
+  const claro=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(enc.iv)},k,b64(enc.ct));
+  if(!enc.z)return new TextDecoder().decode(claro);
+  return await new Response(new Blob([claro]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
 function mostrar(html){document.open();document.write(html);document.close();}
 (async()=>{
